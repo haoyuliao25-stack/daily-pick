@@ -116,7 +116,6 @@ let currentView = 'daily';
 let dayOffset = 0;
 let shuffleOffset = 0;
 let videoSearchQuery = '';
-let memoOnlyMode = false;
 let dailyVisibleLimit = 24;
 let actressSearchQuery = '';
 let selectedTraits = { style: '', body: '', specialty: '', era: '' };
@@ -155,7 +154,6 @@ const heroPickEl = document.getElementById('hero-pick');
 const dailyGridEl = document.getElementById('daily-grid');
 const loadMoreWrap = document.getElementById('load-more-wrap');
 const btnLoadMore = document.getElementById('btn-load-more');
-const btnMemoOnly = document.getElementById('btn-memo-only');
 const videoSearchInput = document.getElementById('video-search');
 
 // Party DOM
@@ -744,9 +742,7 @@ function renderDailyView() {
   renderHero(heroPick);
 
   const query = videoSearchQuery.trim().toLowerCase();
-  const basePool = memoOnlyMode
-    ? allRecs.filter((v) => v.isMemoPick)
-    : allRecs.filter((v) => v.id !== heroPick?.id);
+  const basePool = allRecs.filter((v) => v.id !== heroPick?.id);
   const list = basePool.filter((v) => {
     if (!query) return true;
     return [v.title, v.code, v.studio, v.actress?.name || '', v.actress?.jaName || '', v.actress?.romaji || '', ...v.tags]
@@ -754,11 +750,6 @@ function renderDailyView() {
       .toLowerCase()
       .includes(query);
   });
-
-  if (btnMemoOnly) {
-    btnMemoOnly.style.background = memoOnlyMode ? 'var(--accent)' : '';
-    btnMemoOnly.style.color = memoOnlyMode ? '#fff' : '';
-  }
 
   if (list.length === 0) {
     dailyGridEl.innerHTML = `<div class="empty-state">找不到「${escapeHtml(videoSearchQuery)}」相關影片。</div>`;
@@ -880,7 +871,6 @@ function executeFortuneDraw(inputText) {
 const QUICK_TRAITS = [
   { val: 'ALL', label: `全部 ${ACTRESSES.length}` },
   { val: 'FAV', label: '❤️ 已喜歡' },
-  { val: 'MEMO', label: '⭐ 備忘錄新增' },
   { val: '偶像甜美', label: '🍬 偶像甜美' },
   { val: '高冷氣質', label: '❄️ 高冷氣質' },
   { val: '清新自然', label: '🌿 清新自然' },
@@ -916,9 +906,7 @@ function renderActressesView() {
     if ((showFavActressesOnly || quickFilterValue === 'FAV') && !state.favoriteActressIds.includes(a.id)) {
       return false;
     }
-    if (quickFilterValue === 'MEMO') {
-      if (!a.tags.includes('備忘錄精選')) return false;
-    } else if (quickFilterValue !== 'ALL' && quickFilterValue !== 'FAV') {
+    if (quickFilterValue !== 'ALL' && quickFilterValue !== 'FAV') {
       if (!Object.values(a.traits).includes(quickFilterValue)) return false;
     }
     for (const cat of TRAIT_CATEGORIES) {
@@ -931,7 +919,7 @@ function renderActressesView() {
   actressMatchCountEl.textContent = filtered.length;
 
   if (filtered.length === 0) {
-    actressGridEl.innerHTML = `<div class="empty-state">沒有符合條件的女優，點上方「全部 105」重置。</div>`;
+    actressGridEl.innerHTML = `<div class="empty-state">沒有符合條件的女優，點上方「全部 ${ACTRESSES.length}」重置。</div>`;
     return;
   }
 
@@ -1084,13 +1072,6 @@ document.getElementById('btn-shuffle').addEventListener('click', () => {
   shuffleOffset += 1;
   render();
   showToast('🎲 已換一批今日推薦！');
-});
-
-btnMemoOnly.addEventListener('click', () => {
-  memoOnlyMode = !memoOnlyMode;
-  dailyVisibleLimit = 30;
-  renderDailyView();
-  showToast(memoOnlyMode ? '⭐ 已切換為備忘錄指定番號（22 部）' : '已切回全部每日推薦');
 });
 
 videoSearchInput.addEventListener('input', (e) => {
@@ -1361,7 +1342,6 @@ function updateOnboardingFooter() {
 function renderOnboardingModal() {
   const pills = [
     { val: 'ALL', label: `全部 ${ACTRESSES.length}` },
-    { val: 'MEMO', label: '⭐ 備忘錄精選' },
     { val: '偶像甜美', label: '🍬 偶像甜美' },
     { val: '高冷氣質', label: '❄️ 高冷氣質' },
     { val: '清新自然', label: '🌿 清新自然' },
@@ -1382,8 +1362,7 @@ function renderOnboardingModal() {
   const q = onboardingSearchQuery.trim().toLowerCase();
   const favSet = new Set(state.favoriteActressIds);
   const list = ACTRESSES.filter((a) => {
-    if (onboardingTraitFilter === 'MEMO' && !a.tags.includes('備忘錄精選')) return false;
-    if (onboardingTraitFilter !== 'ALL' && onboardingTraitFilter !== 'MEMO') {
+    if (onboardingTraitFilter !== 'ALL') {
       if (!Object.values(a.traits).includes(onboardingTraitFilter)) return false;
     }
     if (!q) return true;
