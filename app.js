@@ -1345,6 +1345,19 @@ document.body.addEventListener('click', async (e) => {
 });
 
 // Age Gate & Pre-Entry Favorite Actress Onboarding
+function updateOnboardingFooter() {
+  const favSet = new Set(state.favoriteActressIds);
+  const selectedNames = ACTRESSES.filter((a) => favSet.has(a.id)).map((a) => a.name);
+  if (selectedNames.length === 0) {
+    onboardingSelectedInfoEl.textContent = '目前尚未勾選（點選你喜歡的女優，之後隨時可改）';
+    btnOnboardingDone.textContent = '🔥 進入系統';
+  } else {
+    const preview = selectedNames.slice(0, 4).join('、') + (selectedNames.length > 4 ? ` 等 ${selectedNames.length} 位` : '');
+    onboardingSelectedInfoEl.textContent = `❤️ 已選 ${selectedNames.length} 位：${preview}`;
+    btnOnboardingDone.textContent = `🔥 開始推薦（已選 ${selectedNames.length} 位）`;
+  }
+}
+
 function renderOnboardingModal() {
   const pills = [
     { val: 'ALL', label: `全部 ${ACTRESSES.length}` },
@@ -1395,15 +1408,7 @@ function renderOnboardingModal() {
     })
     .join('');
 
-  const selectedNames = ACTRESSES.filter((a) => favSet.has(a.id)).map((a) => a.name);
-  if (selectedNames.length === 0) {
-    onboardingSelectedInfoEl.textContent = '目前尚未勾選（點選你喜歡的女優，之後隨時可改）';
-    btnOnboardingDone.textContent = '🔥 進入系統';
-  } else {
-    const preview = selectedNames.slice(0, 4).join('、') + (selectedNames.length > 4 ? ` 等 ${selectedNames.length} 位` : '');
-    onboardingSelectedInfoEl.textContent = `❤️ 已選 ${selectedNames.length} 位：${preview}`;
-    btnOnboardingDone.textContent = `🔥 開始推薦（已選 ${selectedNames.length} 位）`;
-  }
+  updateOnboardingFooter();
 }
 
 function openOnboardingIfNeeded() {
@@ -1437,9 +1442,12 @@ onboardingModal.addEventListener('click', (e) => {
   }
   const tile = e.target.closest('[data-onboard-actress]');
   if (tile) {
-    toggleArrayItem(state.favoriteActressIds, tile.dataset.onboardActress);
+    const added = toggleArrayItem(state.favoriteActressIds, tile.dataset.onboardActress);
     saveState();
-    renderOnboardingModal();
+    tile.classList.toggle('selected', added);
+    const badge = tile.querySelector('.onboard-check');
+    if (badge) badge.textContent = added ? '♥' : '+';
+    updateOnboardingFooter();
     renderHeaderMeta();
   }
 });
