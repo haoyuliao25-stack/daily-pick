@@ -2,12 +2,13 @@
 // 取得方式：Firebase Console -> 專案設定 -> 你的應用程式 (Web) -> firebaseConfig
 // 填入下方後推送至 GitHub Pages，所有裝置即可直接使用 Google 登入與雲端同步！
 window.DAILYPICK_FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: ''
+  apiKey: 'AIzaSyCaTUkxqAxfdLFP4MPcXQLO8uCatwkfOWA',
+  authDomain: 'daily-1097b.firebaseapp.com',
+  projectId: 'daily-1097b',
+  storageBucket: 'daily-1097b.firebasestorage.app',
+  messagingSenderId: '1078395246605',
+  appId: '1:1078395246605:web:a0531dc21cfce0fb5edd44',
+  measurementId: 'G-H2XDQNMXBX'
 };
 
 (() => {
