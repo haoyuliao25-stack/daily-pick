@@ -1,10 +1,10 @@
 (() => {
-// 130 位女優精準核對高顏值照片表（含 16 位人工逐張挑選之 IG / 寫真單人照）
+// 129 位女優精準核對高顏值照片表（已移除河北彩鈴，並更新橋本有菜與桃乃木香奈 IG/寫真美照）
 window.DailyPickPresetPhotos = {
   "act-001": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Mikami_Yua_to_K-POP_CIMG6925_%28cropped%29.jpg/960px-Mikami_Yua_to_K-POP_CIMG6925_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "act-002": "https://tse1.mm.bing.net/th?q=%E6%B2%B3%E5%8C%97%E5%BD%A9%E4%BC%BD%20instagram&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
-  "act-003": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Kindai_Mahjong_Swimsuit_Festival_%28September_21%2C_2024%29IMG_1275.jpg/960px-Kindai_Mahjong_Swimsuit_Festival_%28September_21%2C_2024%29IMG_1275.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "act-004": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/180727_%E9%BE%8D%E3%81%8C%E5%A6%82%E3%81%8F3_%E3%83%95%E3%82%A1%E3%83%B3%E4%BC%9A%E8%AD%B02_%2820%29.jpg/960px-180727_%E9%BE%8D%E3%81%8C%E5%A6%82%E3%81%8F3_%E3%83%95%E3%82%A1%E3%83%B3%E4%BC%9A%E8%AD%B02_%2820%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "act-003": "https://tse1.mm.bing.net/th?q=%E6%96%B0%E3%81%82%E3%82%8A%E3%81%AA%20%E5%86%99%E7%9C%9F%E9%9B%86&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
+  "act-004": "https://tse1.mm.bing.net/th?q=%E6%A1%83%E4%B9%83%E6%9C%A8%E3%81%8B%E3%81%AA%20instagram&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
   "act-005": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/AV%E5%A5%B3%E5%84%AA%E3%83%BB%E7%9B%B8%E6%B2%A2%E3%81%BF%E3%81%AA%E3%81%BF.png/960px-AV%E5%A5%B3%E5%84%AA%E3%83%BB%E7%9B%B8%E6%B2%A2%E3%81%BF%E3%81%AA%E3%81%BF.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "act-006": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Gravure_idol_photographed_on_May_10%2C_2026IMG_2264.jpg/960px-Gravure_idol_photographed_on_May_10%2C_2026IMG_2264.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "act-007": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Kindai_Mahjong_Swimsuit_Festival_%28April_28%2C_2024%29051899.jpg/960px-Kindai_Mahjong_Swimsuit_Festival_%28April_28%2C_2024%29051899.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -60,7 +60,6 @@ window.DailyPickPresetPhotos = {
   "act-057": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Kindai_Mahjong_Swimsuit_Festival_%28September_30%2C_2026%29IMG_0265.jpg/960px-Kindai_Mahjong_Swimsuit_Festival_%28September_30%2C_2026%29IMG_0265.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "act-058": "https://tse1.mm.bing.net/th?q=miru%20S1%20%E5%A5%B3%E5%84%AA&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
   "act-059": "https://tse1.mm.bing.net/th?q=%E5%B1%B1%E6%89%8B%E6%A2%A8%E6%84%9B%20S1&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
-  "act-060": "https://tse1.mm.bing.net/th?q=%E6%B2%B3%E5%8C%97%E5%BD%A9%E9%88%B4%20MOODYZ&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
   "act-061": "https://tse1.mm.bing.net/th?q=%E6%A1%9C%E3%82%82%E3%81%93%20%E3%82%B0%E3%83%A9%E3%83%93%E3%82%A2&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
   "act-062": "https://tse1.mm.bing.net/th?q=%E3%81%B2%E3%81%AA%E3%81%9F%E3%81%BE%E3%82%8A%E3%82%93%20S1&w=480&h=640&c=7&rs=1&p=0&dpr=1&pid=1.7&mkt=ja-JP&adlt=moderate",
   "act-063": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/RamutaraMEDIA_WORLD_AKIBA_IMG_1947-01.jpg/960px-RamutaraMEDIA_WORLD_AKIBA_IMG_1947-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",

@@ -16,8 +16,35 @@
       <h1 id="age-gate-title">年滿 18 歲才能進入</h1>
       <p class="age-desc">選你喜歡的女優，每天自動推片 + 每日運勢抽片</p>
       <div class="age-actions">
-        <button id="btn-age-confirm" class="btn btn-primary btn-lg">我已滿 18 歲，進入</button>
+        <button id="btn-age-confirm" class="btn btn-primary btn-lg">我已滿 18 歲，繼續</button>
         <button id="btn-age-leave" class="btn btn-ghost">離開</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 進入系統前：喜好女優引導選擇彈窗（預設 0 人，等使用者自己勾選） -->
+  <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="onboarding-card">
+      <div class="onboarding-head">
+        <div>
+          <h2 id="onboarding-title">❤️ 先挑選你喜歡的女優</h2>
+          <p class="onboarding-sub">預設未勾選任何女優，點選幾位你喜歡的，進入後立刻為你量身推薦她們的真實番號片單！</p>
+        </div>
+        <div class="onboarding-search-wrap">
+          <input type="search" id="onboarding-search" placeholder="🔍 搜女優名或日文名..." />
+        </div>
+      </div>
+
+      <div id="onboarding-pills" class="quick-trait-bar" style="margin-bottom:8px; padding-bottom:6px;"></div>
+
+      <div id="onboarding-grid" class="onboarding-grid"></div>
+
+      <div class="onboarding-footer">
+        <div id="onboarding-selected-info" class="onboarding-selected-info">目前尚未勾選（可自由點選多位）</div>
+        <div class="onboarding-footer-actions">
+          <button id="btn-onboarding-skip" class="btn btn-ghost btn-sm">先略過</button>
+          <button id="btn-onboarding-done" class="btn btn-primary">🔥 完成選擇，進入系統</button>
+        </div>
       </div>
     </div>
   </div>
@@ -57,7 +84,7 @@
       <div class="stories-section">
         <div class="stories-header">
           <h2 class="mini-heading">點頭像選你喜歡的女優，馬上推她的片 👇</h2>
-          <button class="link-btn" data-action="goto-actresses">全部 130 位女優 ›</button>
+          <button class="link-btn" data-action="goto-actresses">全部 129 位女優 ›</button>
         </div>
         <div id="actress-stories" class="stories-rail"></div>
       </div>
@@ -78,7 +105,7 @@
           </div>
         </div>
         <div class="search-box">
-          <input type="search" id="video-search" placeholder="🔍 搜女優、番號或片名（1,258 部全實名番號）" />
+          <input type="search" id="video-search" placeholder="🔍 搜女優、番號或片名（2,117 部全實名番號）" />
         </div>
       </div>
 
@@ -222,7 +249,7 @@
     <section id="view-actresses" class="view-section hidden">
       <div class="feed-toolbar">
         <div class="feed-title-group">
-          <h2 class="section-title">選擇你喜歡的女優 <span id="actress-match-count" class="pill-count">130</span></h2>
+          <h2 class="section-title">選擇你喜歡的女優 <span id="actress-match-count" class="pill-count">129</span></h2>
           <button id="btn-toggle-advanced" class="btn btn-sm btn-secondary">⚙️ 多維度特點篩選 ▾</button>
         </div>
         <div class="search-box">
@@ -270,12 +297,12 @@
   <!-- Toast 通知 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=5"></script>
-  <script src="actress_photos.js?v=5"></script>
-  <script src="photos.js?v=5"></script>
-  <script src="splatter.js?v=5"></script>
-  <script src="party_relay.js?v=5"></script>
-  <script src="recommender.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="data.js?v=6"></script>
+  <script src="actress_photos.js?v=6"></script>
+  <script src="photos.js?v=6"></script>
+  <script src="splatter.js?v=6"></script>
+  <script src="party_relay.js?v=6"></script>
+  <script src="recommender.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -16,7 +16,8 @@ const {
   drawDailyFortune
 } = window.DailyPickRecommender;
 
-const STORAGE_KEY = 'dailypick_user_state_v1';
+const STORAGE_KEY = 'dailypick_user_state_v2';
+const LEGACY_STORAGE_KEY = 'dailypick_user_state_v1';
 
 function randomMemberId() {
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -24,9 +25,10 @@ function randomMemberId() {
 
 const defaultState = {
   ageVerified: false,
+  onboardingDone: false,
   memberId: randomMemberId(),
   nickname: `深夜鑑賞家#${Math.floor(Math.random() * 90 + 10)}`,
-  favoriteActressIds: ['act-002', 'act-001', 'act-008'],
+  favoriteActressIds: [], // 預設完全不預選，等使用者自己勾選
   favoriteTags: [],
   watchlistIds: [],
   watchedIds: [],
@@ -38,16 +40,27 @@ const defaultState = {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(STORAGE_KEY);
+    let migratedFromLegacy = false;
+    if (!raw) {
+      raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      migratedFromLegacy = Boolean(raw);
+    }
     if (!raw) return { ...defaultState };
     const parsed = { ...defaultState, ...JSON.parse(raw) };
+    if (migratedFromLegacy) {
+      // 從舊版升級：保留收藏/發射紀錄，但重設喜好女優為空並顯示進入前詢問視窗
+      parsed.favoriteActressIds = [];
+      parsed.onboardingDone = false;
+    }
     if (!parsed.memberId) parsed.memberId = randomMemberId();
     if (!parsed.nickname) parsed.nickname = defaultState.nickname;
     if (!parsed.firedCounts || typeof parsed.firedCounts !== 'object') parsed.firedCounts = {};
 
-    parsed.favoriteActressIds = (parsed.favoriteActressIds || []).map((id) =>
-      /^act-\d{2}$/.test(id) ? id.replace('act-', 'act-0') : id
-    );
+    const validActIds = new Set(ACTRESSES.map((a) => a.id));
+    parsed.favoriteActressIds = (parsed.favoriteActressIds || [])
+      .map((id) => (/^act-\d{2}$/.test(id) ? id.replace('act-', 'act-0') : id))
+      .filter((id) => validActIds.has(id));
 
     const videoById = new Map(VIDEOS.map((v) => [v.id, v]));
     const actressById = new Map(ACTRESSES.map((a) => [a.id, a]));
@@ -114,6 +127,15 @@ let toastTimer = null;
 
 // DOM Elements
 const ageGate = document.getElementById('age-gate');
+const onboardingModal = document.getElementById('onboarding-modal');
+const onboardingSearchInput = document.getElementById('onboarding-search');
+const onboardingPillsEl = document.getElementById('onboarding-pills');
+const onboardingGridEl = document.getElementById('onboarding-grid');
+const onboardingSelectedInfoEl = document.getElementById('onboarding-selected-info');
+const btnOnboardingDone = document.getElementById('btn-onboarding-done');
+const btnOnboardingSkip = document.getElementById('btn-onboarding-skip');
+let onboardingSearchQuery = '';
+let onboardingTraitFilter = 'ALL';
 const navTabs = document.querySelectorAll('.nav-tab');
 const viewDaily = document.getElementById('view-daily');
 const viewParty = document.getElementById('view-party');
@@ -1322,14 +1344,120 @@ document.body.addEventListener('click', async (e) => {
   }
 });
 
-// Age Gate
+// Age Gate & Pre-Entry Favorite Actress Onboarding
+function renderOnboardingModal() {
+  const pills = [
+    { val: 'ALL', label: `全部 ${ACTRESSES.length}` },
+    { val: 'MEMO', label: '⭐ 備忘錄精選' },
+    { val: '偶像甜美', label: '🍬 偶像甜美' },
+    { val: '高冷氣質', label: '❄️ 高冷氣質' },
+    { val: '清新自然', label: '🌿 清新自然' },
+    { val: '成熟御姐', label: '🍷 成熟御姐' },
+    { val: '高挑長腿', label: '👠 高挑長腿' },
+    { val: '嬌小可愛', label: '🎀 嬌小可愛' },
+    { val: '豐滿曲線', label: '💎 豐滿曲線' },
+    { val: '新生代人氣', label: '🌟 新生代' }
+  ];
+
+  onboardingPillsEl.innerHTML = pills
+    .map(
+      (p) =>
+        `<button type="button" class="quick-pill ${onboardingTraitFilter === p.val ? 'active' : ''}" data-onboard-pill="${escapeHtml(p.val)}">${escapeHtml(p.label)}</button>`
+    )
+    .join('');
+
+  const q = onboardingSearchQuery.trim().toLowerCase();
+  const favSet = new Set(state.favoriteActressIds);
+  const list = ACTRESSES.filter((a) => {
+    if (onboardingTraitFilter === 'MEMO' && !a.tags.includes('備忘錄精選')) return false;
+    if (onboardingTraitFilter !== 'ALL' && onboardingTraitFilter !== 'MEMO') {
+      if (!Object.values(a.traits).includes(onboardingTraitFilter)) return false;
+    }
+    if (!q) return true;
+    return [a.name, a.jaName, a.romaji, a.studio, ...a.tags].join(' ').toLowerCase().includes(q);
+  });
+
+  onboardingGridEl.innerHTML = list
+    .map((a) => {
+      const sel = favSet.has(a.id);
+      const url = getPhotoUrl(a.id);
+      return `
+        <button type="button" class="onboard-tile ${sel ? 'selected' : ''}" data-onboard-actress="${a.id}">
+          ${url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(a.name)}" loading="lazy" />` : ''}
+          <div class="onboard-tile-scrim"></div>
+          <span class="onboard-check">${sel ? '♥' : '+'}</span>
+          <div class="onboard-label">
+            <div class="onboard-name">${escapeHtml(a.name)}</div>
+            <div class="onboard-tag">${escapeHtml(a.traits.style)}</div>
+          </div>
+        </button>
+      `;
+    })
+    .join('');
+
+  const selectedNames = ACTRESSES.filter((a) => favSet.has(a.id)).map((a) => a.name);
+  if (selectedNames.length === 0) {
+    onboardingSelectedInfoEl.textContent = '目前尚未勾選（點選你喜歡的女優，之後隨時可改）';
+    btnOnboardingDone.textContent = '🔥 進入系統';
+  } else {
+    const preview = selectedNames.slice(0, 4).join('、') + (selectedNames.length > 4 ? ` 等 ${selectedNames.length} 位` : '');
+    onboardingSelectedInfoEl.textContent = `❤️ 已選 ${selectedNames.length} 位：${preview}`;
+    btnOnboardingDone.textContent = `🔥 開始推薦（已選 ${selectedNames.length} 位）`;
+  }
+}
+
+function openOnboardingIfNeeded() {
+  if (!state.onboardingDone) {
+    renderOnboardingModal();
+    onboardingModal.classList.remove('hidden');
+  }
+}
+
+function finishOnboarding(skipped = false) {
+  state.onboardingDone = true;
+  saveState();
+  onboardingModal.classList.add('hidden');
+  render();
+  if (!skipped && state.favoriteActressIds.length > 0) {
+    showToast(`🔥 已依你挑選的 ${state.favoriteActressIds.length} 位喜好女優產生今日推薦！`);
+  }
+}
+
+onboardingSearchInput.addEventListener('input', (e) => {
+  onboardingSearchQuery = e.target.value;
+  renderOnboardingModal();
+});
+
+onboardingModal.addEventListener('click', (e) => {
+  const pill = e.target.closest('[data-onboard-pill]');
+  if (pill) {
+    onboardingTraitFilter = pill.dataset.onboardPill;
+    renderOnboardingModal();
+    return;
+  }
+  const tile = e.target.closest('[data-onboard-actress]');
+  if (tile) {
+    toggleArrayItem(state.favoriteActressIds, tile.dataset.onboardActress);
+    saveState();
+    renderOnboardingModal();
+    renderHeaderMeta();
+  }
+});
+
+btnOnboardingDone.addEventListener('click', () => finishOnboarding(false));
+btnOnboardingSkip.addEventListener('click', () => finishOnboarding(true));
+
 if (!state.ageVerified) {
   ageGate.classList.remove('hidden');
+} else {
+  openOnboardingIfNeeded();
 }
+
 document.getElementById('btn-age-confirm').addEventListener('click', () => {
   state.ageVerified = true;
   saveState();
   ageGate.classList.add('hidden');
+  openOnboardingIfNeeded();
 });
 document.getElementById('btn-age-leave').addEventListener('click', () => {
   window.location.href = 'about:blank';
