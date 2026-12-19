@@ -933,7 +933,10 @@ function renderActressesView() {
               <span class="tiny-tag">${escapeHtml(act.traits.body)}</span>
             </div>
             <div class="actress-poster-actions">
-              <button class="btn btn-primary" data-action="filter-by-actress" data-name="${escapeHtml(act.name)}">▶ 看片 (${count})</button>
+              ${count > 0
+                ? `<button class="btn btn-primary" data-action="filter-by-actress" data-name="${escapeHtml(act.name)}">▶ 看片 (${count})</button>`
+                : `<a class="btn btn-primary" href="${escapeHtml(act.links.watchSearch)}" target="_blank" rel="noopener noreferrer" data-stop="true">🔍 搜她番號</a>`
+              }
               <a class="btn btn-glass" href="${escapeHtml(act.links.photos)}" target="_blank" rel="noopener noreferrer" data-stop="true" title="搜尋女優照片">📷</a>
             </div>
           </div>

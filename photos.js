@@ -6,7 +6,7 @@
  * - 支援單部影片自訂封面圖網址（並與多人房間同步）
  */
 
-const PHOTO_CACHE_KEY = 'dailypick_wiki_photos_v4';
+const PHOTO_CACHE_KEY = 'dailypick_wiki_photos_v5';
 const GALLERY_CACHE_KEY = 'dailypick_wiki_gallery_v2';
 const CUSTOM_PHOTO_KEY = 'dailypick_custom_photos_v1';
 const CUSTOM_COVER_KEY = 'dailypick_custom_covers_v1';
