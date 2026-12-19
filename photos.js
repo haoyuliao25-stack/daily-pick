@@ -6,8 +6,8 @@
  * - 支援單部影片自訂封面圖網址（並與多人房間同步）
  */
 
-const PHOTO_CACHE_KEY = 'dailypick_wiki_photos_v3';
-const GALLERY_CACHE_KEY = 'dailypick_wiki_gallery_v1';
+const PHOTO_CACHE_KEY = 'dailypick_wiki_photos_v4';
+const GALLERY_CACHE_KEY = 'dailypick_wiki_gallery_v2';
 const CUSTOM_PHOTO_KEY = 'dailypick_custom_photos_v1';
 const CUSTOM_COVER_KEY = 'dailypick_custom_covers_v1';
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -59,13 +59,7 @@ function getVideoCoverPhoto(video) {
   if (!video) return '';
   // 1. 優先使用該影片專屬自訂封面
   if (customCovers[video.id]) return customCovers[video.id];
-  // 2. 若女優有多張 Wikimedia 公開照片，依影片索引切換不同張
-  const list = galleryObj.lists[video.actressId];
-  if (Array.isArray(list) && list.length > 0) {
-    const idx = (video.coverIndex || 0) % list.length;
-    return list[idx];
-  }
-  // 3. 退回女優主頭像
+  // 2. 使用已核對正確的該女優正式人像（避免盲搜 Commons 抓到錯誤人物）
   return getPhotoUrl(video.actressId);
 }
 
@@ -269,16 +263,9 @@ async function prefetchAllPhotos(actresses, priorityIds = []) {
   cacheObj.updatedAt = Date.now();
   writeJson(PHOTO_CACHE_KEY, cacheObj);
 
-  // 為優先女優與前 15 位人氣女優額外抓多張不同現場照作為多樣化封面
-  const prioritySet = new Set(priorityIds);
-  const targets = [
-    ...actresses.filter((a) => prioritySet.has(a.id)),
-    ...actresses.slice(0, 15).filter((a) => !prioritySet.has(a.id))
-  ].slice(0, 18);
-
-  await Promise.all(targets.map(fetchCommonsGalleryForActress));
-  galleryObj.updatedAt = Date.now();
-  writeJson(GALLERY_CACHE_KEY, galleryObj);
+  // 130 位女優皆已預先透過維基個人欄與片商精準核對，不再盲抓易誤配的 Commons 搜尋結果
+  cacheObj.updatedAt = Date.now();
+  writeJson(PHOTO_CACHE_KEY, cacheObj);
 }
 
 window.DailyPickPhotos = {

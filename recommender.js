@@ -251,8 +251,8 @@ function drawDailyFortune({
     }
   });
 
-  // 為每部影片計算「今日一籤契合度」
-  const scored = videos.map((video) => {
+  // 為每部有明確主演女優的影片計算「今日一籤契合度」
+  const scored = videos.filter((v) => actressMap.has(v.actressId)).map((video) => {
     const actress = actressMap.get(video.actressId);
     const vRng = createSeededRandom(hashString(`${dateKey}::${cleanText}::${video.id}`));
     let score = 35 + video.rating * 4 + vRng() * 26;

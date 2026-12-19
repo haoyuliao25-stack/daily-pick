@@ -664,6 +664,7 @@ function renderHero(topPick) {
 /* 3. DVD 視覺封面影片卡（含 💦 已發射 + 📺 推給同學） */
 function renderVideoCard(video) {
   const act = video.actress;
+  const displayActress = act?.name || video.actressDisplayOverride || '備忘錄番號';
   const isSaved = state.watchlistIds.includes(video.id);
   const fireCnt = getDisplayFireCount(video.id);
   const firedMe = isVideoFiredByMe(video.id);
@@ -679,25 +680,25 @@ function renderVideoCard(video) {
           <span class="code-badge">${escapeHtml(video.code)}</span>
         </div>
         <div class="cover-dvd-spine">
-          <span class="cover-ribbon">${escapeHtml(video.coverBadge || '4K 典藏')}</span>
-          <span class="cover-big-name">${escapeHtml(act?.name || '')}</span>
+          <span class="cover-ribbon">${escapeHtml(video.coverBadge || '真實作品')}</span>
+          <span class="cover-big-name">${escapeHtml(displayActress)}</span>
           <span class="cover-sub-edition">${escapeHtml(video.subtitle || '')}</span>
         </div>
         <div class="poster-play-btn" aria-hidden="true">▶</div>
         <div class="poster-bottom-bar">
           <span>${escapeHtml(video.studio)}</span>
-          <span>⏱ ${escapeHtml(video.duration)}</span>
+          <span>${escapeHtml(video.releaseDate || video.duration)}</span>
         </div>
       </div>
 
       <div class="card-footer">
         <div class="card-actress-row">
           <div class="mini-avatar" style="background: linear-gradient(135deg, ${video.gradient[0]}, ${video.gradient[1]});">
-            <span>${escapeHtml(act?.name?.slice(0, 1) || '')}</span>
-            ${photoImgTag(video.actressId, '', act?.name || '')}
+            <span>${escapeHtml(displayActress.slice(0, 1))}</span>
+            ${act ? photoImgTag(video.actressId, '', displayActress) : ''}
           </div>
           <div class="card-actress-meta">
-            <div class="card-actress-name" data-action="filter-by-actress" data-name="${escapeHtml(act?.name || '')}">${escapeHtml(act?.name || '')}</div>
+            <div class="card-actress-name" ${act ? `data-action="filter-by-actress" data-name="${escapeHtml(act.name)}"` : ''}>${escapeHtml(displayActress)}</div>
             <div class="card-title-short" title="${escapeHtml(video.title)}">${escapeHtml(video.title)}</div>
           </div>
         </div>
@@ -717,10 +718,13 @@ function renderVideoCard(video) {
 function renderDailyView() {
   renderActressStories();
   const allRecs = getRecommendationsForActiveDate();
-  renderHero(allRecs[0]);
+  const heroPick = allRecs.find((v) => v.actress) || allRecs[0];
+  renderHero(heroPick);
 
   const query = videoSearchQuery.trim().toLowerCase();
-  const basePool = memoOnlyMode ? allRecs.filter((v) => v.isMemoPick) : allRecs.slice(1);
+  const basePool = memoOnlyMode
+    ? allRecs.filter((v) => v.isMemoPick)
+    : allRecs.filter((v) => v.id !== heroPick?.id);
   const list = basePool.filter((v) => {
     if (!query) return true;
     return [v.title, v.code, v.studio, v.actress?.name || '', v.actress?.jaName || '', v.actress?.romaji || '', ...v.tags]
@@ -956,8 +960,9 @@ function openVideoDetail(videoId) {
   const video = getRecommendationsForActiveDate().find((v) => v.id === videoId) || videoByIdMap.get(videoId);
   if (!video) return;
   const act = actressByIdMap.get(video.actressId);
+  const displayActress = act?.name || video.actressDisplayOverride || '備忘錄收藏番號';
   const isSaved = state.watchlistIds.includes(video.id);
-  const isFav = state.favoriteActressIds.includes(video.actressId);
+  const isFav = act ? state.favoriteActressIds.includes(video.actressId) : false;
   const fireCnt = getDisplayFireCount(video.id);
   const firedMe = isVideoFiredByMe(video.id);
 
@@ -967,18 +972,18 @@ function openVideoDetail(videoId) {
       ${videoCoverImgTag(video, 'card-poster-portrait')}
       <div class="card-poster-vignette"></div>
       <div class="cover-dvd-spine">
-        <span class="cover-ribbon">${escapeHtml(video.coverBadge || '4K 典藏')}</span>
-        <span class="cover-big-name">${escapeHtml(act?.name || '')}</span>
+        <span class="cover-ribbon">${escapeHtml(video.coverBadge || '真實作品')}</span>
+        <span class="cover-big-name">${escapeHtml(displayActress)}</span>
         <span class="cover-sub-edition">${escapeHtml(video.code)}</span>
       </div>
       <div class="poster-bottom-bar" style="bottom:14px; left:14px; right:14px;">
         <span class="match-badge">${video.matchPercent || 92}% 契合</span>
-        <span class="code-badge">${escapeHtml(video.code)} ・ ${escapeHtml(video.duration)}</span>
+        <span class="code-badge">${escapeHtml(video.code)} ・ ${escapeHtml(video.releaseDate || video.duration)}</span>
       </div>
     </div>
 
     <div style="font-size:14px; color:#fda4af; font-weight:700; margin-bottom:4px;">
-      ${escapeHtml(act?.name || '')}（${escapeHtml(act?.jaName || '')}） ・ ${escapeHtml(video.studio)}
+      ${escapeHtml(displayActress)}${act?.jaName ? `（${escapeHtml(act.jaName)}）` : ''} ・ ${escapeHtml(video.studio)} ・ ${escapeHtml(video.releaseDate || '')}
     </div>
     <h2 id="modal-title" style="font-size:20px; margin-bottom:8px;">${escapeHtml(video.title)}</h2>
     <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">${escapeHtml(video.summary)}</p>
@@ -986,25 +991,26 @@ function openVideoDetail(videoId) {
     <div class="modal-links-grid">
       <a class="btn btn-primary" href="${escapeHtml(video.links.watch)}" target="_blank" rel="noopener noreferrer">▶ Google 立即找片</a>
       <a class="btn btn-gold" href="${escapeHtml(video.links.fanza)}" target="_blank" rel="noopener noreferrer">🎬 FANZA 正版片單</a>
-      <a class="btn btn-secondary" href="${escapeHtml(video.links.coverSearch || act.links.photos)}" target="_blank" rel="noopener noreferrer">🖼️ 找這部片的封面圖</a>
-      <a class="btn btn-secondary" href="${escapeHtml(act.links.photos)}" target="_blank" rel="noopener noreferrer">📸 看「${escapeHtml(act.name)}」寫真</a>
+      <a class="btn btn-secondary" href="${escapeHtml(video.links.coverSearch || act?.links?.photos || video.links.watch)}" target="_blank" rel="noopener noreferrer">🖼️ 找這部片的封面圖</a>
+      ${act ? `<a class="btn btn-secondary" href="${escapeHtml(act.links.photos)}" target="_blank" rel="noopener noreferrer">📸 看「${escapeHtml(act.name)}」寫真</a>` : `<a class="btn btn-secondary" href="${escapeHtml(video.links.youtube)}" target="_blank" rel="noopener noreferrer">🔎 YouTube 相關搜尋</a>`}
     </div>
 
     <div class="hero-cta-row">
       <button class="btn btn-fire btn-sm ${firedMe ? 'fired' : ''}" data-action="fire-video" data-id="${video.id}">💦 已發射 (${fireCnt})</button>
       <button class="btn btn-secondary btn-sm" data-action="share-to-room" data-id="${video.id}">📺 推給同學看</button>
       <button class="btn btn-secondary btn-sm" data-action="toggle-watchlist" data-id="${video.id}">${isSaved ? '★ 已收藏' : '☆ 收藏'}</button>
-      <button class="btn btn-secondary btn-sm" data-action="toggle-fav-actress" data-actress-id="${video.actressId}">${isFav ? '❤️ 已喜歡女優' : '🤍 喜歡女優'}</button>
+      ${act ? `<button class="btn btn-secondary btn-sm" data-action="toggle-fav-actress" data-actress-id="${video.actressId}">${isFav ? '❤️ 已喜歡女優' : '🤍 喜歡女優'}</button>` : ''}
     </div>
 
     <div class="custom-photo-box">
       <input id="custom-cover-input" type="url" placeholder="貼上這部片的封面圖網址（套用後同學也會同步看到！）" value="${escapeHtml(hasCustomVideoCover(video.id) ? getVideoCoverPhoto(video) : '')}" />
       <button class="btn btn-sm btn-primary" data-action="save-custom-cover" data-id="${video.id}">套用封面</button>
     </div>
+    ${act ? `
     <div class="custom-photo-box" style="border-top:none; padding-top:8px; margin-top:4px;">
       <input id="custom-photo-input" type="url" placeholder="或貼上「${escapeHtml(act.name)}」大頭照網址" value="${escapeHtml(getPhotoUrl(video.actressId))}" />
       <button class="btn btn-sm btn-secondary" data-action="save-custom-photo" data-actress-id="${video.actressId}">換女優照</button>
-    </div>
+    </div>` : ''}
   `;
 
   videoModal.classList.remove('hidden');
