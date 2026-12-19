@@ -1,0 +1,8 @@
+server_state.json
+public_url.txt
+server.py
+serve.ps1
+*.bat
+*.log
+.DS_Store
+Thumbs.db

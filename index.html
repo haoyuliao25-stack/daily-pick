@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DailyPick 18+｜每日女優推片</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 18+ 年齡驗證（簡潔直覺版） -->
+  <div id="age-gate" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
+    <div class="age-gate-card">
+      <div class="age-badge">18+</div>
+      <h1 id="age-gate-title">年滿 18 歲才能進入</h1>
+      <p class="age-desc">選你喜歡的女優，每天自動推片 + 每日運勢抽片</p>
+      <div class="age-actions">
+        <button id="btn-age-confirm" class="btn btn-primary btn-lg">我已滿 18 歲，進入</button>
+        <button id="btn-age-leave" class="btn btn-ghost">離開</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部超簡潔導覽列 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand" data-action="goto-daily" style="cursor:pointer;">
+        <span class="brand-mark">▶</span>
+        <span class="brand-name">DailyPick <span class="badge-18">18+</span></span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主要導覽">
+        <button class="nav-tab active" data-view="daily">🔥 每日推片</button>
+        <button class="nav-tab" data-view="party" id="nav-tab-party">👥 多人同樂 <span id="party-nav-badge" class="pill-count hidden">0</span></button>
+        <button class="nav-tab" data-view="fortune">🔮 每日一籤</button>
+        <button class="nav-tab" data-view="actresses">❤️ 選女優 <span id="fav-actress-count" class="pill-count">0</span></button>
+        <button class="nav-tab" data-view="watchlist">⭐ 收藏 <span id="watchlist-count" class="pill-count">0</span></button>
+      </nav>
+
+      <div class="header-right">
+        <button id="btn-my-fire-stats" class="fire-stat-pill" title="你的累計發射次數">
+          💦 <span id="my-fire-total">0</span> 發
+        </button>
+        <div class="header-clock" title="每天 00:00 自動換新片單">
+          <span class="clock-dot"></span>
+          <span id="countdown-timer">--:--:--</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 視圖 1：🔥 每日推片（圖大、字少、一眼看懂） -->
+    <section id="view-daily" class="view-section">
+      <!-- 步驟 1：女優頭像橫排（點擊頭像立刻推她的片） -->
+      <div class="stories-section">
+        <div class="stories-header">
+          <h2 class="mini-heading">點頭像選你喜歡的女優，馬上推她的片 👇</h2>
+          <button class="link-btn" data-action="goto-actresses">全部 130 位女優 ›</button>
+        </div>
+        <div id="actress-stories" class="stories-rail"></div>
+      </div>
+
+      <!-- 今日頭條大片 Hero（滿版視覺 + 直接看片按鈕） -->
+      <div id="hero-pick" class="hero-banner"></div>
+
+      <!-- 今日精選片單控制列 -->
+      <div class="feed-toolbar">
+        <div class="feed-title-group">
+          <h2 class="section-title">今日推薦片單</h2>
+          <div class="date-switcher">
+            <button id="btn-prev-day" class="icon-pill" title="看前一天">◀</button>
+            <button id="btn-today" class="date-chip"><span id="current-date-label">今天</span></button>
+            <button id="btn-next-day" class="icon-pill" title="看後一天">▶</button>
+            <button id="btn-shuffle" class="icon-pill" title="換一批">🎲 換一批</button>
+            <button id="btn-memo-only" class="icon-pill" title="只看你備忘錄裡的指定番號">⭐ 備忘錄番號 (22)</button>
+          </div>
+        </div>
+        <div class="search-box">
+          <input type="search" id="video-search" placeholder="🔍 搜女優、番號或片名（1,500 部）" />
+        </div>
+      </div>
+
+      <!-- 視覺海報卡片網格 -->
+      <div id="daily-grid" class="video-grid"></div>
+      <div id="load-more-wrap" class="load-more-wrap hidden">
+        <button id="btn-load-more" class="btn btn-secondary">載入更多片單</button>
+      </div>
+    </section>
+
+    <!-- 視圖 1.5：👥 多人同樂房間（跟同學同步看片、推片、聊天、比發射） -->
+    <section id="view-party" class="view-section hidden">
+      <!-- 未進房大廳 -->
+      <div id="party-lobby" class="party-lobby">
+        <div class="party-lobby-hero">
+          <div class="fortune-eyebrow">👥 MULTIPLAYER WATCH PARTY</div>
+          <h2 class="fortune-heading" style="margin-bottom:6px;">跟同學開房間一起欣賞、互相推片！</h2>
+          <p style="font-size:14px; color:var(--text-muted); margin-bottom:18px;">
+            開房後把連結丟到群組，同學用手機點一下就能進來同步看大家推的片、即時聊天，誰按「💦 已發射」還會全房播報！
+          </p>
+
+          <div class="party-nick-row">
+            <label for="party-nickname-input">你的暱稱：</label>
+            <input id="party-nickname-input" type="text" maxlength="16" placeholder="輸入暱稱（例如：阿豪、班長）" />
+          </div>
+
+          <div class="party-entry-grid">
+            <div class="party-entry-card">
+              <h3>🚀 我當房主開新房</h3>
+              <p>立刻產生 4 位數房號與邀請連結</p>
+              <button id="btn-create-room" class="btn btn-primary btn-lg" style="width:100%;">建立多人同樂房間</button>
+            </div>
+
+            <div class="party-entry-card">
+              <h3>🔑 加入同學的房間</h3>
+              <p>輸入同學給你的 4 位數房號</p>
+              <div class="join-input-row">
+                <input id="party-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="房號（如 8824）" />
+                <button id="btn-join-room" class="btn btn-gold">加入</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 已進房即時同步畫面 -->
+      <div id="party-room-view" class="hidden">
+        <div class="party-room-bar">
+          <div class="party-room-info">
+            <span class="live-badge">🟢 房間 #<strong id="room-code-display">----</strong></span>
+            <span class="pill-dark">👥 線上 <strong id="room-member-count">1</strong> 人</span>
+            <span class="pill-fire">💦 全房 <strong id="room-fire-total">0</strong> 發</span>
+          </div>
+          <div class="party-room-actions">
+            <button id="btn-copy-invite" class="btn btn-gold btn-sm">📋 複製邀請連結給同學</button>
+            <button id="btn-leave-room" class="btn btn-ghost btn-sm">離開房間</button>
+          </div>
+        </div>
+
+        <div class="party-grid">
+          <!-- 左側：全房共享大螢幕 -->
+          <div class="party-stage-card">
+            <div class="party-stage-header">
+              <h3>📺 同學同步推薦大螢幕</h3>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btn-party-random-share" class="btn btn-sm btn-secondary">🎲 隨機推一部給大家</button>
+                <button class="btn btn-sm btn-primary" data-action="goto-daily">🔥 去片單挑片推上來</button>
+              </div>
+            </div>
+            <div id="party-shared-video"></div>
+          </div>
+
+          <!-- 右側：線上同學 + 即時聊天與發射播報 -->
+          <div class="party-chat-card">
+            <div class="party-members-strip">
+              <div class="mini-heading" style="margin-bottom:8px;">👥 房內同學 &amp; 發射戰績</div>
+              <div id="party-members-list" class="member-chips"></div>
+            </div>
+
+            <div id="party-messages" class="party-messages"></div>
+
+            <div class="party-quick-reacts">
+              <button class="react-chip" data-react="🔥 這部超頂！">🔥 超頂</button>
+              <button class="react-chip" data-react="😍 我的本命！">😍 本命</button>
+              <button class="react-chip" data-react="😂 笑死太會挑了">😂 笑死</button>
+              <button class="react-chip" data-react="💦 頂不住了先衝！">💦 頂不住</button>
+              <button class="react-chip" data-react="🙏 下一部換我推！">🙏 換我推</button>
+            </div>
+
+            <form id="party-chat-form" class="party-chat-form">
+              <input id="party-chat-input" type="text" maxlength="160" placeholder="跟同學聊聊這部片..." autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-sm">送出</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 視圖 2：🔮 每日一籤（輸入今日心情 → 運勢 + 女優影片） -->
+    <section id="view-fortune" class="view-section hidden">
+      <div class="fortune-layout">
+        <div class="fortune-input-card">
+          <div class="fortune-eyebrow">🔮 每日一籤</div>
+          <h2 class="fortune-heading">輸入今天心情，幫你抽一支片＋今日運勢</h2>
+
+          <textarea
+            id="fortune-input"
+            class="fortune-textarea"
+            rows="3"
+            placeholder="寫一句今天的心情（例如：加班好累想放鬆、下雨想看純愛、週末想看火辣企劃...）"
+          ></textarea>
+
+          <div class="fortune-quick-prompts">
+            <button type="button" class="prompt-chip" data-prompt="今天加班好累，想看溫柔療癒的放鬆一下">😮‍💨 加班好累</button>
+            <button type="button" class="prompt-chip" data-prompt="下班微醺的深夜，想看有質感的大人劇情">🍷 深夜微醺</button>
+            <button type="button" class="prompt-chip" data-prompt="今天心情超好！想看甜美可愛的初戀系">🍬 甜美心動</button>
+            <button type="button" class="prompt-chip" data-prompt="週末夜晚不想睡，想要華麗又刺激的企劃">🔥 華麗刺激</button>
+            <button type="button" class="prompt-chip" data-prompt="今天想看高挑冷豔的都會氣質女神">👠 都會長腿</button>
+            <button type="button" class="prompt-chip" data-prompt="突然有點懷舊，想重溫傳奇經典作品">📼 懷舊經典</button>
+          </div>
+
+          <div class="fortune-submit-row">
+            <button id="btn-draw-fortune" class="btn btn-gold btn-lg">🎋 抽今日運勢 &amp; 推片</button>
+            <button id="btn-random-fortune" class="btn btn-secondary">🎲 隨緣盲抽</button>
+          </div>
+        </div>
+
+        <div id="fortune-result" class="fortune-result-area"></div>
+      </div>
+
+      <div id="fortune-history-section" class="fortune-history hidden">
+        <div class="feed-toolbar" style="margin-top: 26px;">
+          <h3 class="mini-heading">最近抽過的籤</h3>
+          <button id="btn-clear-fortune-history" class="link-btn">清空</button>
+        </div>
+        <div id="fortune-history-list" class="fortune-history-grid"></div>
+      </div>
+    </section>
+
+    <!-- 視圖 3：❤️ 選女優（3:4 寫真海報牆 + 一鍵特點分類） -->
+    <section id="view-actresses" class="view-section hidden">
+      <div class="feed-toolbar">
+        <div class="feed-title-group">
+          <h2 class="section-title">選擇你喜歡的女優 <span id="actress-match-count" class="pill-count">130</span></h2>
+          <button id="btn-toggle-advanced" class="btn btn-sm btn-secondary">⚙️ 多維度特點篩選 ▾</button>
+        </div>
+        <div class="search-box">
+          <input type="search" id="actress-search" placeholder="🔍 搜女優名、日文名或特點..." />
+        </div>
+      </div>
+
+      <!-- 單排快速特點分類膠囊 -->
+      <div id="quick-trait-bar" class="quick-trait-bar"></div>
+
+      <!-- 可展開的四維度進階特點分類 -->
+      <div id="advanced-trait-panel" class="trait-filter-panel hidden">
+        <div class="trait-panel-header">
+          <label class="toggle-fav-only">
+            <input type="checkbox" id="chk-fav-only" />
+            <span>❤️ 只看已喜歡的女優</span>
+          </label>
+          <button id="btn-clear-traits" class="btn btn-sm btn-ghost">清除全部篩選</button>
+        </div>
+        <div id="trait-category-groups" class="trait-groups"></div>
+      </div>
+
+      <!-- 3:4 視覺人像卡牆 -->
+      <div id="actress-grid" class="actress-photo-grid"></div>
+    </section>
+
+    <!-- 視圖 4：⭐ 我的收藏 -->
+    <section id="view-watchlist" class="view-section hidden">
+      <div class="feed-toolbar">
+        <h2 class="section-title">⭐ 我的收藏片單</h2>
+        <button id="btn-reset-dismissed" class="btn btn-sm btn-secondary">還原隱藏影片</button>
+      </div>
+      <div id="watchlist-grid" class="video-grid"></div>
+    </section>
+  </main>
+
+  <!-- 影片詳情與連結彈窗 -->
+  <div id="video-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="detail-modal">
+      <button id="btn-close-modal" class="modal-close" aria-label="關閉">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="actress_photos.js"></script>
+  <script src="photos.js"></script>
+  <script src="splatter.js"></script>
+  <script src="party_relay.js"></script>
+  <script src="recommender.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
