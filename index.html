@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090a0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>DailyPick 18+｜每日女優推片</title>
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <!-- 18+ 年齡驗證（簡潔直覺版） -->
@@ -18,6 +18,78 @@
       <div class="age-actions">
         <button id="btn-age-confirm" class="btn btn-primary btn-lg">我已滿 18 歲，繼續</button>
         <button id="btn-age-leave" class="btn btn-ghost">離開</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 進站步驟 2：Google 帳號登入彈窗（跨裝置雲端同步，可選訪客略過） -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="auth-modal-card">
+      <button id="btn-auth-close" class="modal-close hidden" aria-label="關閉">✕</button>
+      <div class="auth-hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32">
+          <path fill="#EA4335" d="M12 5.04c1.9 0 3.51.68 4.82 1.81l3.6-3.6C18.23 1.19 15.37 0 12 0 7.31 0 3.25 2.69 1.27 6.62l4.22 3.27C6.49 6.91 9.02 5.04 12 5.04z"/>
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.73 2.9c2.18-2.01 3.69-4.97 3.69-8.72z"/>
+          <path fill="#FBBC05" d="M5.49 14.11c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36L1.27 6.12C.46 7.75 0 9.57 0 11.75c0 2.18.46 4 1.27 5.63l4.22-3.27z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.73-2.9c-1.08.72-2.45 1.16-4.2 1.16-2.98 0-5.51-1.87-6.51-4.61l-4.22 3.27C3.25 21.31 7.31 24 12 24z"/>
+        </svg>
+      </div>
+      <h2 id="auth-modal-title">登入 Google 帳號</h2>
+      <p class="auth-desc">跨裝置雲端同步你的喜好女優、收藏片單、發射紀錄與多人房間暱稱</p>
+
+      <div class="auth-perks">
+        <span class="auth-perk-chip">☁️ 手機電腦即時同步</span>
+        <span class="auth-perk-chip">❤️ 喜好女優帶著走</span>
+        <span class="auth-perk-chip">👥 自動帶入房間暱稱</span>
+      </div>
+
+      <button id="btn-google-signin" type="button" class="btn-google-official">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#EA4335" d="M12 5.04c1.9 0 3.51.68 4.82 1.81l3.6-3.6C18.23 1.19 15.37 0 12 0 7.31 0 3.25 2.69 1.27 6.62l4.22 3.27C6.49 6.91 9.02 5.04 12 5.04z"/>
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.73 2.9c2.18-2.01 3.69-4.97 3.69-8.72z"/>
+          <path fill="#FBBC05" d="M5.49 14.11c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36L1.27 6.12C.46 7.75 0 9.57 0 11.75c0 2.18.46 4 1.27 5.63l4.22-3.27z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.73-2.9c-1.08.72-2.45 1.16-4.2 1.16-2.98 0-5.51-1.87-6.51-4.61l-4.22 3.27C3.25 21.31 7.31 24 12 24z"/>
+        </svg>
+        <span id="btn-google-signin-label">使用 Google 帳號登入</span>
+      </button>
+
+      <div id="auth-error-box" class="auth-error-box hidden"></div>
+
+      <button id="btn-auth-guest" type="button" class="btn btn-ghost auth-guest-btn">先以訪客身分進入（僅存於本機）</button>
+
+      <!-- 尚未設定 Firebase 金鑰時顯示快速設定提示 -->
+      <div id="firebase-setup-box" class="firebase-setup-box hidden">
+        <div class="firebase-setup-title">⚙️ 尚未綁定 Firebase 專案金鑰</div>
+        <p class="firebase-setup-desc">
+          若要正式啟用 Google 登入與雲端同步，請到 Firebase Console 複製 <code>firebaseConfig</code> 貼到下方（或傳給開發助手寫入全站）：
+        </p>
+        <textarea id="firebase-config-input" rows="4" placeholder='貼上 firebaseConfig，例如：&#10;apiKey: "AIza...",&#10;authDomain: "xxx.firebaseapp.com",&#10;projectId: "xxx"'></textarea>
+        <div class="firebase-setup-actions">
+          <button id="btn-save-firebase-config" type="button" class="btn btn-sm btn-secondary">套用設定並啟用登入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 已登入帳號管理彈窗（檢視同步狀態、切換帳號、登出） -->
+  <div id="account-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="auth-modal-card account-card">
+      <button id="btn-account-close" class="modal-close" aria-label="關閉">✕</button>
+      <div class="account-profile-head">
+        <img id="account-avatar-img" class="account-avatar-lg" src="" alt="Google 頭像" />
+        <div class="account-profile-meta">
+          <h2 id="account-modal-title">Google 使用者</h2>
+          <p id="account-email-text" class="account-email"></p>
+          <span id="account-sync-badge" class="sync-status-badge synced">☁️ 雲端同步已開啟</span>
+        </div>
+      </div>
+
+      <div id="account-stats-row" class="account-stats-row"></div>
+
+      <div class="account-actions-stack">
+        <button id="btn-sync-now" type="button" class="btn btn-secondary">🔄 立即同步雲端資料</button>
+        <button id="btn-switch-google" type="button" class="btn btn-secondary">🔀 切換其他 Google 帳號</button>
+        <button id="btn-signout-google" type="button" class="btn btn-ghost account-signout-btn">🚪 登出並切回訪客模式</button>
       </div>
     </div>
   </div>
@@ -66,6 +138,10 @@
       </nav>
 
       <div class="header-right">
+        <button id="btn-account" class="account-pill" title="Google 帳號登入與雲端同步">
+          <span class="account-g-dot" aria-hidden="true">G</span>
+          <span class="account-pill-label">登入</span>
+        </button>
         <button id="btn-my-fire-stats" class="fire-stat-pill" title="你的累計發射次數">
           💦 <span id="my-fire-total">0</span> 發
         </button>
@@ -296,12 +372,19 @@
   <!-- Toast 通知 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=8"></script>
-  <script src="actress_photos.js?v=8"></script>
-  <script src="photos.js?v=8"></script>
-  <script src="splatter.js?v=8"></script>
-  <script src="party_relay.js?v=8"></script>
-  <script src="recommender.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <!-- Firebase Compat SDK（Google 登入 + Firestore 雲端同步） -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <script src="firebase_config.js?v=9"></script>
+  <script src="cloud_auth.js?v=9"></script>
+  <script src="data.js?v=9"></script>
+  <script src="actress_photos.js?v=9"></script>
+  <script src="photos.js?v=9"></script>
+  <script src="splatter.js?v=9"></script>
+  <script src="party_relay.js?v=9"></script>
+  <script src="recommender.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

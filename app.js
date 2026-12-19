@@ -18,93 +18,216 @@ const {
 
 const STORAGE_KEY = 'dailypick_user_state_v2';
 const LEGACY_STORAGE_KEY = 'dailypick_user_state_v1';
+const LAST_UID_KEY = 'dailypick_last_uid_v1';
+const CloudAuth = window.DailyPickCloudAuth;
+
+function getAccountStorageKey(uid) {
+  return uid ? `dailypick_user_state_v2_uid_${uid}` : STORAGE_KEY;
+}
 
 function randomMemberId() {
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-const defaultState = {
-  ageVerified: false,
-  onboardingDone: false,
-  memberId: randomMemberId(),
-  nickname: `深夜鑑賞家#${Math.floor(Math.random() * 90 + 10)}`,
-  favoriteActressIds: [], // 預設完全不預選，等使用者自己勾選
-  favoriteTags: [],
-  watchlistIds: [],
-  watchedIds: [],
-  dismissedIds: [],
-  firedCounts: {}, // { [videoId]: personalCount }
-  myTotalFires: 0,
-  fortuneHistory: []
-};
+function makeDefaultState() {
+  return {
+    ageVerified: false,
+    authPrompted: false,
+    onboardingDone: false,
+    memberId: randomMemberId(),
+    nickname: `深夜鑑賞家#${Math.floor(Math.random() * 90 + 10)}`,
+    favoriteActressIds: [], // 預設完全不預選，等使用者自己勾選
+    favoriteTags: [],
+    watchlistIds: [],
+    watchedIds: [],
+    dismissedIds: [],
+    firedCounts: {}, // { [videoId]: personalCount }
+    myTotalFires: 0,
+    fortuneHistory: []
+  };
+}
 
-function loadState() {
+function hydrateState(rawObj, { migratedFromLegacy = false } = {}) {
+  const base = makeDefaultState();
+  const parsed = { ...base, ...(rawObj || {}) };
+  if (migratedFromLegacy) {
+    // 從舊版升級：保留收藏/發射紀錄，但重設喜好女優為空並顯示進入前詢問視窗
+    parsed.favoriteActressIds = [];
+    parsed.onboardingDone = false;
+  }
+  if (!parsed.memberId) parsed.memberId = randomMemberId();
+  if (!parsed.nickname) parsed.nickname = base.nickname;
+  if (!parsed.firedCounts || typeof parsed.firedCounts !== 'object') parsed.firedCounts = {};
+
+  const validActIds = new Set(ACTRESSES.map((a) => a.id));
+  parsed.favoriteActressIds = Array.from(
+    new Set(
+      (parsed.favoriteActressIds || [])
+        .map((id) => (/^act-\d{2}$/.test(id) ? id.replace('act-', 'act-0') : id))
+        .filter((id) => validActIds.has(id))
+    )
+  );
+  parsed.favoriteTags = Array.from(new Set(parsed.favoriteTags || []));
+  parsed.watchlistIds = Array.from(new Set(parsed.watchlistIds || []));
+  parsed.watchedIds = Array.from(new Set(parsed.watchedIds || []));
+  parsed.dismissedIds = Array.from(new Set(parsed.dismissedIds || []));
+  parsed.myTotalFires = Number(parsed.myTotalFires || 0);
+
+  const videoById = new Map(VIDEOS.map((v) => [v.id, v]));
+  const actressById = new Map(ACTRESSES.map((a) => [a.id, a]));
+  parsed.fortuneHistory = (parsed.fortuneHistory || [])
+    .map((item) => {
+      if (!item || !item.video) return null;
+      const freshVideo = videoById.get(item.video.id);
+      const actId = freshVideo?.actressId || item.video.actressId;
+      const freshAct = actressById.get(actId) || item.video.actress;
+      const watchFallback = `https://www.google.com/search?q=${encodeURIComponent(
+        `${freshAct?.jaName || freshAct?.name || ''} ${item.video.code || ''} 作品`
+      )}`;
+      return {
+        ...item,
+        userInput: item.userInput || '',
+        poem: item.poem || '',
+        fortuneParagraph: item.fortuneParagraph || '',
+        luckyColor: item.luckyColor || '星夜藍',
+        luckyKeyword: item.luckyKeyword || '命定相遇',
+        tier: item.tier || { level: '吉', badge: 'tier-mid' },
+        video: {
+          ...(freshVideo || {}),
+          ...item.video,
+          actress: freshAct,
+          backdrop: item.video.backdrop || freshVideo?.backdrop || freshAct?.backdrop || 'assets/mood-idol.jpg',
+          links: item.video.links || freshVideo?.links || {
+            watch: watchFallback,
+            fanza: freshAct?.links?.fanza || watchFallback,
+            coverSearch: watchFallback,
+            youtube: watchFallback
+          }
+        }
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 8);
+  return parsed;
+}
+
+function loadState(storageKey = STORAGE_KEY) {
   try {
-    let raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(storageKey);
     let migratedFromLegacy = false;
-    if (!raw) {
+    if (!raw && storageKey === STORAGE_KEY) {
       raw = localStorage.getItem(LEGACY_STORAGE_KEY);
       migratedFromLegacy = Boolean(raw);
     }
-    if (!raw) return { ...defaultState };
-    const parsed = { ...defaultState, ...JSON.parse(raw) };
-    if (migratedFromLegacy) {
-      // 從舊版升級：保留收藏/發射紀錄，但重設喜好女優為空並顯示進入前詢問視窗
-      parsed.favoriteActressIds = [];
-      parsed.onboardingDone = false;
-    }
-    if (!parsed.memberId) parsed.memberId = randomMemberId();
-    if (!parsed.nickname) parsed.nickname = defaultState.nickname;
-    if (!parsed.firedCounts || typeof parsed.firedCounts !== 'object') parsed.firedCounts = {};
-
-    const validActIds = new Set(ACTRESSES.map((a) => a.id));
-    parsed.favoriteActressIds = (parsed.favoriteActressIds || [])
-      .map((id) => (/^act-\d{2}$/.test(id) ? id.replace('act-', 'act-0') : id))
-      .filter((id) => validActIds.has(id));
-
-    const videoById = new Map(VIDEOS.map((v) => [v.id, v]));
-    const actressById = new Map(ACTRESSES.map((a) => [a.id, a]));
-    parsed.fortuneHistory = (parsed.fortuneHistory || [])
-      .map((item) => {
-        if (!item || !item.video) return null;
-        const freshVideo = videoById.get(item.video.id);
-        const actId = freshVideo?.actressId || item.video.actressId;
-        const freshAct = actressById.get(actId) || item.video.actress;
-        const watchFallback = `https://www.google.com/search?q=${encodeURIComponent(
-          `${freshAct?.jaName || freshAct?.name || ''} ${item.video.code || ''} 作品`
-        )}`;
-        return {
-          ...item,
-          video: {
-            ...(freshVideo || {}),
-            ...item.video,
-            actress: freshAct,
-            backdrop: item.video.backdrop || freshVideo?.backdrop || freshAct?.backdrop || 'assets/mood-idol.jpg',
-            links: item.video.links || freshVideo?.links || {
-              watch: watchFallback,
-              fanza: freshAct?.links?.fanza || watchFallback,
-              coverSearch: watchFallback,
-              youtube: watchFallback
-            }
-          }
-        };
-      })
-      .filter(Boolean);
-    return parsed;
+    if (!raw) return makeDefaultState();
+    return hydrateState(JSON.parse(raw), { migratedFromLegacy });
   } catch {
-    return { ...defaultState };
+    return makeDefaultState();
   }
 }
 
-function saveState() {
+function serializeCloudState(st, user) {
+  return {
+    ageVerified: Boolean(st.ageVerified),
+    authPrompted: true,
+    onboardingDone: Boolean(st.onboardingDone),
+    nickname: st.nickname || user?.displayName || '會員',
+    favoriteActressIds: Array.from(new Set(st.favoriteActressIds || [])),
+    favoriteTags: Array.from(new Set(st.favoriteTags || [])),
+    watchlistIds: Array.from(new Set(st.watchlistIds || [])),
+    watchedIds: Array.from(new Set(st.watchedIds || [])),
+    dismissedIds: Array.from(new Set(st.dismissedIds || [])),
+    firedCounts: st.firedCounts || {},
+    myTotalFires: Number(st.myTotalFires || 0),
+    fortuneHistory: (st.fortuneHistory || []).slice(0, 8).map((item) => ({
+      dateKey: item.dateKey || '',
+      userInput: item.userInput || '',
+      tier: item.tier ? { level: item.tier.level || '吉', badge: item.tier.badge || 'tier-mid' } : { level: '吉', badge: 'tier-mid' },
+      poem: item.poem || '',
+      fortuneParagraph: item.fortuneParagraph || '',
+      luckyColor: item.luckyColor || '',
+      luckyKeyword: item.luckyKeyword || '',
+      video: item.video ? { id: item.video.id, code: item.video.code || '', actressId: item.video.actressId || '' } : null
+    })),
+    profile: user
+      ? {
+          displayName: user.displayName || '',
+          email: user.email || '',
+          photoURL: user.photoURL || ''
+        }
+      : null
+  };
+}
+
+function replaceStateInPlace(nextObj) {
+  Object.keys(state).forEach((k) => {
+    delete state[k];
+  });
+  Object.assign(state, nextObj);
+}
+
+function mergeGuestIntoCloud(cloudSt, guestSt) {
+  const mergedFired = { ...(cloudSt.firedCounts || {}) };
+  Object.entries(guestSt.firedCounts || {}).forEach(([vid, cnt]) => {
+    mergedFired[vid] = Math.max(mergedFired[vid] || 0, Number(cnt || 0));
+  });
+  const computedFireSum = Object.values(mergedFired).reduce((sum, n) => sum + Number(n || 0), 0);
+
+  return hydrateState({
+    ...cloudSt,
+    ageVerified: true,
+    authPrompted: true,
+    onboardingDone: Boolean(cloudSt.onboardingDone || guestSt.onboardingDone),
+    favoriteActressIds: Array.from(new Set([...(cloudSt.favoriteActressIds || []), ...(guestSt.favoriteActressIds || [])])),
+    favoriteTags: Array.from(new Set([...(cloudSt.favoriteTags || []), ...(guestSt.favoriteTags || [])])),
+    watchlistIds: Array.from(new Set([...(cloudSt.watchlistIds || []), ...(guestSt.watchlistIds || [])])),
+    watchedIds: Array.from(new Set([...(cloudSt.watchedIds || []), ...(guestSt.watchedIds || [])])),
+    dismissedIds: Array.from(new Set([...(cloudSt.dismissedIds || []), ...(guestSt.dismissedIds || [])])),
+    firedCounts: mergedFired,
+    myTotalFires: Math.max(Number(cloudSt.myTotalFires || 0), Number(guestSt.myTotalFires || 0), computedFireSum),
+    fortuneHistory:
+      (cloudSt.fortuneHistory || []).length > 0 ? cloudSt.fortuneHistory : guestSt.fortuneHistory || []
+  });
+}
+
+let currentGoogleUser = null;
+let cloudReadyForWrite = false;
+let cloudSyncState = { status: 'idle', message: '', syncedAt: 0 };
+let authBootResolved = false;
+let explicitSignInFromGuest = false;
+let authModalCanClose = false;
+
+function saveState({ immediateCloud = false, skipCloud = false } = {}) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const activeKey = getAccountStorageKey(currentGoogleUser?.uid);
+    localStorage.setItem(activeKey, JSON.stringify(state));
+
+    // 同步記錄已滿 18 歲與登入提示狀態到訪客層，避免重整閃出門檻
+    if (currentGoogleUser?.uid) {
+      const guestCache = loadState(STORAGE_KEY);
+      guestCache.ageVerified = Boolean(guestCache.ageVerified || state.ageVerified);
+      guestCache.authPrompted = true;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(guestCache));
+    }
   } catch {
     // 忽略儲存限制
   }
+
+  if (!skipCloud && currentGoogleUser?.uid && cloudReadyForWrite && CloudAuth?.isReady()) {
+    CloudAuth.saveCloudState(currentGoogleUser.uid, serializeCloudState(state, currentGoogleUser), {
+      immediate: immediateCloud
+    });
+  }
 }
 
-const state = loadState();
+const initialUidHint = (() => {
+  try {
+    return localStorage.getItem(LAST_UID_KEY) || '';
+  } catch {
+    return '';
+  }
+})();
+const state = loadState(initialUidHint && CloudAuth?.isConfigured() ? getAccountStorageKey(initialUidHint) : STORAGE_KEY);
 let serverFireCounts = {};
 let serverPublicUrl = '';
 let activeRoom = null;
@@ -126,6 +249,28 @@ let toastTimer = null;
 
 // DOM Elements
 const ageGate = document.getElementById('age-gate');
+const authModal = document.getElementById('auth-modal');
+const btnAuthClose = document.getElementById('btn-auth-close');
+const btnGoogleSignin = document.getElementById('btn-google-signin');
+const btnGoogleSigninLabel = document.getElementById('btn-google-signin-label');
+const btnAuthGuest = document.getElementById('btn-auth-guest');
+const authErrorBox = document.getElementById('auth-error-box');
+const firebaseSetupBox = document.getElementById('firebase-setup-box');
+const firebaseConfigInput = document.getElementById('firebase-config-input');
+const btnSaveFirebaseConfig = document.getElementById('btn-save-firebase-config');
+
+const accountModal = document.getElementById('account-modal');
+const btnAccountClose = document.getElementById('btn-account-close');
+const btnAccount = document.getElementById('btn-account');
+const accountAvatarImg = document.getElementById('account-avatar-img');
+const accountModalTitle = document.getElementById('account-modal-title');
+const accountEmailText = document.getElementById('account-email-text');
+const accountSyncBadge = document.getElementById('account-sync-badge');
+const accountStatsRow = document.getElementById('account-stats-row');
+const btnSyncNow = document.getElementById('btn-sync-now');
+const btnSwitchGoogle = document.getElementById('btn-switch-google');
+const btnSignoutGoogle = document.getElementById('btn-signout-google');
+
 const onboardingModal = document.getElementById('onboarding-modal');
 const onboardingSearchInput = document.getElementById('onboarding-search');
 const onboardingPillsEl = document.getElementById('onboarding-pills');
@@ -292,10 +437,91 @@ function getRecommendationsForActiveDate() {
   });
 }
 
+function renderAccountPill() {
+  if (!btnAccount) return;
+  if (!currentGoogleUser) {
+    btnAccount.classList.remove('signed-in');
+    btnAccount.title = '登入 Google 帳號以跨裝置同步紀錄';
+    btnAccount.innerHTML = `
+      <span class="account-g-dot" aria-hidden="true">G</span>
+      <span class="account-pill-label">登入</span>
+    `;
+    return;
+  }
+
+  const name = (currentGoogleUser.displayName || currentGoogleUser.email || '會員').split(' ')[0];
+  const photo = currentGoogleUser.photoURL || '';
+  const dotClass =
+    cloudSyncState.status === 'syncing'
+      ? 'account-sync-dot syncing'
+      : cloudSyncState.status === 'error'
+      ? 'account-sync-dot error'
+      : 'account-sync-dot';
+
+  btnAccount.classList.add('signed-in');
+  btnAccount.title = `${currentGoogleUser.displayName || ''} (${currentGoogleUser.email || ''})・點擊管理或切換帳號`;
+  btnAccount.innerHTML = `
+    ${
+      photo
+        ? `<img class="account-pill-avatar" src="${escapeHtml(photo)}" alt="" referrerpolicy="no-referrer" />`
+        : `<span class="account-g-dot" aria-hidden="true">${escapeHtml(name.slice(0, 1).toUpperCase())}</span>`
+    }
+    <span class="account-pill-label">${escapeHtml(name)}</span>
+    <span class="${dotClass}" aria-hidden="true"></span>
+  `;
+}
+
+function renderAccountModal() {
+  if (!currentGoogleUser) return;
+  accountModalTitle.textContent = currentGoogleUser.displayName || 'Google 會員';
+  accountEmailText.textContent = currentGoogleUser.email || '';
+  if (currentGoogleUser.photoURL) {
+    accountAvatarImg.src = currentGoogleUser.photoURL;
+    accountAvatarImg.referrerPolicy = 'no-referrer';
+    accountAvatarImg.classList.remove('hidden');
+  } else {
+    accountAvatarImg.classList.add('hidden');
+  }
+
+  accountSyncBadge.classList.remove('synced', 'syncing', 'error');
+  if (cloudSyncState.status === 'syncing') {
+    accountSyncBadge.classList.add('syncing');
+    accountSyncBadge.textContent = `⏳ ${cloudSyncState.message || '雲端同步中...'}`;
+  } else if (cloudSyncState.status === 'error') {
+    accountSyncBadge.classList.add('error');
+    accountSyncBadge.textContent = `⚠️ ${cloudSyncState.message || '同步異常'}`;
+  } else {
+    accountSyncBadge.classList.add('synced');
+    const timeStr = cloudSyncState.syncedAt
+      ? new Date(cloudSyncState.syncedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+      : '';
+    accountSyncBadge.textContent = timeStr ? `☁️ 已雲端同步 · ${timeStr}` : '☁️ 雲端同步已開啟';
+  }
+
+  accountStatsRow.innerHTML = `
+    <div class="account-stat-box">
+      <div class="account-stat-num">${state.favoriteActressIds.length}</div>
+      <div class="account-stat-lbl">❤️ 喜好女優</div>
+    </div>
+    <div class="account-stat-box">
+      <div class="account-stat-num">${state.watchlistIds.length}</div>
+      <div class="account-stat-lbl">⭐ 收藏影片</div>
+    </div>
+    <div class="account-stat-box">
+      <div class="account-stat-num">${state.myTotalFires || 0}</div>
+      <div class="account-stat-lbl">💦 累計發射</div>
+    </div>
+  `;
+}
+
 function renderHeaderMeta() {
   favActressCountEl.textContent = state.favoriteActressIds.length;
   watchlistCountEl.textContent = state.watchlistIds.length;
   myFireTotalEl.textContent = state.myTotalFires || 0;
+  renderAccountPill();
+  if (!accountModal.classList.contains('hidden')) {
+    renderAccountModal();
+  }
 
   if (activeRoom) {
     partyNavBadgeEl.textContent = activeRoom.members?.length || 1;
@@ -1399,13 +1625,296 @@ function openOnboardingIfNeeded() {
 
 function finishOnboarding(skipped = false) {
   state.onboardingDone = true;
-  saveState();
+  saveState({ immediateCloud: true });
   onboardingModal.classList.add('hidden');
   render();
   if (!skipped && state.favoriteActressIds.length > 0) {
     showToast(`🔥 已依你挑選的 ${state.favoriteActressIds.length} 位喜好女優產生今日推薦！`);
   }
 }
+
+// Google Auth & Cloud Sync Flow
+function showAuthError(msg) {
+  if (!msg) {
+    authErrorBox.classList.add('hidden');
+    authErrorBox.textContent = '';
+    return;
+  }
+  authErrorBox.textContent = msg;
+  authErrorBox.classList.remove('hidden');
+}
+
+function openAuthModal({ canClose = false } = {}) {
+  authModalCanClose = canClose;
+  showAuthError('');
+  btnAuthClose.classList.toggle('hidden', !canClose);
+  btnAuthGuest.textContent = canClose ? '暫時不登入，繼續使用' : '先以訪客身分進入（僅存於本機）';
+  const configured = Boolean(CloudAuth?.isConfigured());
+  firebaseSetupBox.classList.toggle('hidden', configured);
+  authModal.classList.remove('hidden');
+}
+
+function closeAuthModal() {
+  authModal.classList.add('hidden');
+  showAuthError('');
+}
+
+function continuePostAgeGateFlow() {
+  if (!state.ageVerified) {
+    ageGate.classList.remove('hidden');
+    return;
+  }
+  if (currentGoogleUser) {
+    openOnboardingIfNeeded();
+    return;
+  }
+  if (!state.authPrompted) {
+    openAuthModal({ canClose: Boolean(state.onboardingDone) });
+    return;
+  }
+  openOnboardingIfNeeded();
+}
+
+async function handleGoogleSignInClick({ forceSelectAccount = false, fromGuest = true } = {}) {
+  showAuthError('');
+  if (!CloudAuth?.isConfigured()) {
+    firebaseSetupBox.classList.remove('hidden');
+    showAuthError('尚未設定 Firebase 專案金鑰，請先將 Firebase Console 的 firebaseConfig 貼在下方，或傳給開發助手寫入全站。');
+    return;
+  }
+
+  explicitSignInFromGuest = fromGuest && !currentGoogleUser;
+  btnGoogleSignin.disabled = true;
+  btnGoogleSigninLabel.textContent = '正在開啟 Google 登入...';
+  try {
+    await CloudAuth.signInWithGoogle({ forceSelectAccount });
+  } catch (err) {
+    explicitSignInFromGuest = false;
+    if (!err?.silent) {
+      showAuthError(err?.message || 'Google 登入失敗，請稍後再試。');
+      showToast(err?.message || 'Google 登入失敗');
+    }
+  } finally {
+    btnGoogleSignin.disabled = false;
+    btnGoogleSigninLabel.textContent = '使用 Google 帳號登入';
+  }
+}
+
+async function handleAuthStateChange(user) {
+  const isFirstCallback = !authBootResolved;
+  authBootResolved = true;
+
+  if (user) {
+    const wasGuest = !currentGoogleUser;
+    const guestSnapshot =
+      wasGuest && explicitSignInFromGuest
+        ? hydrateState(JSON.parse(JSON.stringify(state)))
+        : null;
+    explicitSignInFromGuest = false;
+
+    currentGoogleUser = user;
+    cloudReadyForWrite = false;
+    try {
+      localStorage.setItem(LAST_UID_KEY, user.uid);
+    } catch {
+      // ignore
+    }
+
+    // 先讀取此 Google 帳號在本機的快取讓介面不空窗
+    const cachedAccountState = loadState(getAccountStorageKey(user.uid));
+    cachedAccountState.ageVerified = true;
+    cachedAccountState.authPrompted = true;
+    replaceStateInPlace(cachedAccountState);
+
+    closeAuthModal();
+    accountModal.classList.add('hidden');
+    ageGate.classList.add('hidden');
+    renderAccountPill();
+
+    // 從 Firestore 同步最新雲端紀錄
+    const cloudDoc = await CloudAuth.loadCloudState(user.uid);
+    let needWriteBack = false;
+
+    if (cloudDoc) {
+      let nextState = hydrateState(cloudDoc);
+      nextState.ageVerified = true;
+      nextState.authPrompted = true;
+
+      const guestHasActivity =
+        guestSnapshot &&
+        (guestSnapshot.favoriteActressIds.length > 0 ||
+          guestSnapshot.watchlistIds.length > 0 ||
+          guestSnapshot.myTotalFires > 0);
+
+      if (guestHasActivity) {
+        nextState = mergeGuestIntoCloud(nextState, guestSnapshot);
+        needWriteBack = true;
+      }
+      if ((!nextState.nickname || nextState.nickname.startsWith('深夜鑑賞家#')) && user.displayName) {
+        nextState.nickname = user.displayName;
+        needWriteBack = true;
+      }
+      replaceStateInPlace(nextState);
+    } else {
+      // 首次使用此 Google 帳號建立雲端檔案
+      const baseNew =
+        guestSnapshot &&
+        (guestSnapshot.favoriteActressIds.length > 0 ||
+          guestSnapshot.watchlistIds.length > 0 ||
+          guestSnapshot.myTotalFires > 0)
+          ? guestSnapshot
+          : makeDefaultState();
+      baseNew.ageVerified = true;
+      baseNew.authPrompted = true;
+      if ((!baseNew.nickname || baseNew.nickname.startsWith('深夜鑑賞家#')) && user.displayName) {
+        baseNew.nickname = user.displayName;
+      }
+      replaceStateInPlace(hydrateState(baseNew));
+      needWriteBack = true;
+    }
+
+    cloudReadyForWrite = true;
+    saveState({ immediateCloud: needWriteBack, skipCloud: !needWriteBack });
+
+    // 開啟即時跨裝置監聽（手機勾選女優，電腦畫面即時同步）
+    CloudAuth.subscribeCloudState(user.uid, (remoteData) => {
+      const next = hydrateState(remoteData);
+      next.ageVerified = true;
+      next.authPrompted = true;
+      replaceStateInPlace(next);
+      saveState({ skipCloud: true });
+      render();
+      if (!onboardingModal.classList.contains('hidden')) {
+        if (state.onboardingDone) {
+          onboardingModal.classList.add('hidden');
+        } else {
+          renderOnboardingModal();
+        }
+      }
+    });
+
+    render();
+    prefetchAllPhotos(ACTRESSES, state.favoriteActressIds);
+
+    if (state.onboardingDone) {
+      onboardingModal.classList.add('hidden');
+    } else {
+      openOnboardingIfNeeded();
+    }
+
+    if (!isFirstCallback) {
+      showToast(`☁️ 已登入 ${user.displayName || 'Google 帳號'}，雲端紀錄同步完成！`);
+    }
+    return;
+  }
+
+  // 未登入／已登出狀態
+  const wasSignedIn = Boolean(currentGoogleUser);
+  cloudReadyForWrite = false;
+  currentGoogleUser = null;
+  cloudSyncState = { status: 'idle', message: '', syncedAt: 0 };
+
+  if (wasSignedIn) {
+    try {
+      localStorage.removeItem(LAST_UID_KEY);
+    } catch {
+      // ignore
+    }
+    const guestState = loadState(STORAGE_KEY);
+    guestState.ageVerified = true;
+    guestState.authPrompted = true;
+    replaceStateInPlace(guestState);
+    accountModal.classList.add('hidden');
+    render();
+    showToast('已登出 Google 帳號，切回訪客模式');
+    return;
+  }
+
+  renderAccountPill();
+  if (state.ageVerified) {
+    continuePostAgeGateFlow();
+  }
+}
+
+btnAccount.addEventListener('click', () => {
+  if (currentGoogleUser) {
+    renderAccountModal();
+    accountModal.classList.remove('hidden');
+  } else {
+    openAuthModal({ canClose: true });
+  }
+});
+
+btnAuthClose.addEventListener('click', () => {
+  if (authModalCanClose) closeAuthModal();
+});
+authModal.addEventListener('click', (e) => {
+  if (e.target === authModal && authModalCanClose) closeAuthModal();
+});
+
+btnGoogleSignin.addEventListener('click', () => {
+  handleGoogleSignInClick({ forceSelectAccount: false, fromGuest: true });
+});
+
+btnAuthGuest.addEventListener('click', () => {
+  state.authPrompted = true;
+  saveState({ skipCloud: true });
+  closeAuthModal();
+  openOnboardingIfNeeded();
+});
+
+btnSaveFirebaseConfig.addEventListener('click', () => {
+  showAuthError('');
+  try {
+    CloudAuth.reinitWithSnippet(firebaseConfigInput.value);
+    firebaseSetupBox.classList.add('hidden');
+    showToast('✅ Firebase 設定已套用！現在可點上方「使用 Google 帳號登入」');
+  } catch (err) {
+    showAuthError(err?.message || 'Firebase 設定解析失敗');
+  }
+});
+
+btnAccountClose.addEventListener('click', () => accountModal.classList.add('hidden'));
+accountModal.addEventListener('click', (e) => {
+  if (e.target === accountModal) accountModal.classList.add('hidden');
+});
+
+btnSyncNow.addEventListener('click', async () => {
+  if (!currentGoogleUser) return;
+  btnSyncNow.disabled = true;
+  btnSyncNow.textContent = '⏳ 同步中...';
+  try {
+    await CloudAuth.saveCloudState(currentGoogleUser.uid, serializeCloudState(state, currentGoogleUser), {
+      immediate: true
+    });
+    const latest = await CloudAuth.loadCloudState(currentGoogleUser.uid);
+    if (latest) {
+      const hydrated = hydrateState(latest);
+      hydrated.ageVerified = true;
+      hydrated.authPrompted = true;
+      replaceStateInPlace(hydrated);
+      saveState({ skipCloud: true });
+      render();
+    }
+    showToast('☁️ 雲端資料已同步完成！');
+  } finally {
+    btnSyncNow.disabled = false;
+    btnSyncNow.textContent = '🔄 立即同步雲端資料';
+  }
+});
+
+btnSwitchGoogle.addEventListener('click', async () => {
+  accountModal.classList.add('hidden');
+  await handleGoogleSignInClick({ forceSelectAccount: true, fromGuest: false });
+});
+
+btnSignoutGoogle.addEventListener('click', async () => {
+  try {
+    await CloudAuth.signOut();
+  } catch (err) {
+    showToast(err?.message || '登出失敗');
+  }
+});
 
 onboardingSearchInput.addEventListener('input', (e) => {
   onboardingSearchQuery = e.target.value;
@@ -1434,17 +1943,36 @@ onboardingModal.addEventListener('click', (e) => {
 btnOnboardingDone.addEventListener('click', () => finishOnboarding(false));
 btnOnboardingSkip.addEventListener('click', () => finishOnboarding(true));
 
+// 初始化 Firebase Google Auth（若已設定金鑰則等待自動還原登入狀態，否則直接走流程）
+const firebaseInited = CloudAuth?.init({
+  onAuthChange: handleAuthStateChange,
+  onSyncStatus: (status, message, syncedAt) => {
+    cloudSyncState = { status, message, syncedAt: syncedAt || cloudSyncState.syncedAt };
+    renderAccountPill();
+    if (!accountModal.classList.contains('hidden')) {
+      renderAccountModal();
+    }
+  }
+});
+
 if (!state.ageVerified) {
   ageGate.classList.remove('hidden');
+} else if (!firebaseInited) {
+  continuePostAgeGateFlow();
 } else {
-  openOnboardingIfNeeded();
+  // 若離線導致 Firebase 逾時未回傳，1.8 秒後安全顯示畫面
+  setTimeout(() => {
+    if (!authBootResolved && state.ageVerified) {
+      continuePostAgeGateFlow();
+    }
+  }, 1800);
 }
 
 document.getElementById('btn-age-confirm').addEventListener('click', () => {
   state.ageVerified = true;
-  saveState();
+  saveState({ skipCloud: true });
   ageGate.classList.add('hidden');
-  openOnboardingIfNeeded();
+  continuePostAgeGateFlow();
 });
 document.getElementById('btn-age-leave').addEventListener('click', () => {
   window.location.href = 'about:blank';

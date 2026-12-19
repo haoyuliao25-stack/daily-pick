@@ -148,6 +148,81 @@ a {
   gap: 8px;
 }
 
+/* Header Google Account Pill */
+.account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  padding: 5px 11px 5px 7px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  max-width: 170px;
+}
+
+.account-pill:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: var(--surface-2);
+  transform: translateY(-1px);
+}
+
+.account-pill.signed-in {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.account-g-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1f2937;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.account-pill-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.account-pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+  flex-shrink: 0;
+}
+
+.account-sync-dot.syncing {
+  background: #f59e0b;
+  box-shadow: 0 0 6px #f59e0b;
+}
+
+.account-sync-dot.error {
+  background: #ef4444;
+  box-shadow: 0 0 6px #ef4444;
+}
+
 .fire-stat-pill {
   display: inline-flex;
   align-items: center;
@@ -1733,6 +1808,263 @@ a {
   gap: 8px;
 }
 
+/* Google Auth & Account Modal */
+.auth-modal-card {
+  position: relative;
+  max-width: 440px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 28px 24px 22px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.auth-hero-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.auth-modal-card h2 {
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.auth-desc {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 8px 0 16px;
+}
+
+.auth-perks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 20px;
+}
+
+.auth-perk-chip {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e5e7eb;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.btn-google-official {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn-google-official:hover {
+  background: #f9fafb;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+
+.btn-google-official:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.auth-guest-btn {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.auth-error-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.firebase-setup-box {
+  margin-top: 16px;
+  padding: 13px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px dashed rgba(245, 158, 11, 0.45);
+  text-align: left;
+}
+
+.firebase-setup-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fcd34d;
+  margin-bottom: 5px;
+}
+
+.firebase-setup-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.firebase-setup-desc code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #fde68a;
+}
+
+.firebase-setup-box textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  resize: vertical;
+  outline: none;
+}
+
+.firebase-setup-box textarea:focus {
+  border-color: var(--accent);
+}
+
+.firebase-setup-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.account-card {
+  text-align: left;
+}
+
+.account-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-right: 32px;
+}
+
+.account-avatar-lg {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent);
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.account-profile-meta h2 {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.account-email {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 2px 0 6px;
+  word-break: break-all;
+}
+
+.sync-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.sync-status-badge.syncing {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.sync-status-badge.error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.account-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.account-stat-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.account-stat-num {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.account-stat-lbl {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.account-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-actions-stack .btn {
+  width: 100%;
+}
+
+.account-signout-btn {
+  color: #fca5a5;
+}
+
 /* Pre-Entry Onboarding Favorite Actress Picker */
 .onboarding-card {
   max-width: 960px;
@@ -2056,33 +2388,7 @@ a {
   .nav-tabs::-webkit-scrollbar {
     display: none;
   }
-  .header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fire-stat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(14, 165, 233, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: #7dd3fc;
-  padding: 6px 11px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-
-.fire-stat-pill:hover {
-  background: rgba(14, 165, 233, 0.28);
-  transform: translateY(-1px);
-}
-
-.header-clock {
+  .header-clock {
     display: none;
   }
   .hero-inner {
@@ -2117,5 +2423,10 @@ a {
   .wipe-screen-btn {
     left: 14px;
     bottom: 68px;
+  }
+  .account-pill {
+    max-width: 118px;
+    padding: 4px 9px 4px 5px;
+    font-size: 12px;
   }
 }
