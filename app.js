@@ -67,14 +67,13 @@ function hydrateState(rawObj, { migratedFromLegacy = false } = {}) {
         .filter((id) => validActIds.has(id))
     )
   );
+  const videoById = new Map(VIDEOS.map((v) => [v.id, v]));
+  const actressById = new Map(ACTRESSES.map((a) => [a.id, a]));
   parsed.favoriteTags = Array.from(new Set(parsed.favoriteTags || []));
-  parsed.watchlistIds = Array.from(new Set(parsed.watchlistIds || []));
+  parsed.watchlistIds = Array.from(new Set(parsed.watchlistIds || [])).filter((id) => videoById.has(id));
   parsed.watchedIds = Array.from(new Set(parsed.watchedIds || []));
   parsed.dismissedIds = Array.from(new Set(parsed.dismissedIds || []));
   parsed.myTotalFires = Number(parsed.myTotalFires || 0);
-
-  const videoById = new Map(VIDEOS.map((v) => [v.id, v]));
-  const actressById = new Map(ACTRESSES.map((a) => [a.id, a]));
   parsed.fortuneHistory = (parsed.fortuneHistory || [])
     .map((item) => {
       if (!item || !item.video) return null;
